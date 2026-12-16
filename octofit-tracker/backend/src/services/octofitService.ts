@@ -88,8 +88,8 @@ export async function getLeaderboard() {
   return standings.map(({ teamName, totalPoints }, index) => ({ teamName, totalPoints, rank: index + 1 }));
 }
 
-function focusFor(activityType: string) {
-  const type = activityType.trim().toLowerCase();
+function focusFor(activityType?: string) {
+  const type = activityType?.trim().toLowerCase() || '';
   if (['run', 'cycle', 'swim', 'walk', 'hike'].includes(type)) return 'endurance';
   if (['yoga', 'stretch'].includes(type)) return 'mobility';
   return type;
@@ -101,8 +101,9 @@ export async function suggestWorkouts(userEmail: string) {
 
   const recent = await Activity.find({ user: user._id }).sort({ occurredAt: -1, _id: -1 })
     .limit(5).select('type').lean();
-  const goal = user.fitnessGoal.trim().toLowerCase();
-  const priorities = [goal, ...recent.map(activity => focusFor(activity.type))];
+  // Records created before required-field validation can have missing values.
+  const goal = user.fitnessGoal?.trim().toLowerCase();
+  const priorities = [goal, ...recent.map(activity => focusFor(activity.type))].filter(Boolean);
   const workouts = await Workout.find({ focus: { $in: priorities } }).sort({ title: 1 }).lean();
   return workouts
     .sort((a, b) => priorities.indexOf(a.focus) - priorities.indexOf(b.focus))
