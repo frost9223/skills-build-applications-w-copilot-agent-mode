@@ -1,4 +1,32 @@
-type Props = { title: string; description: string };
-export function CapabilityCard({ title, description }: Props) {
-  return <section className="card h-100"><div className="card-body"><h2 className="h4">{title}</h2><p>{description}</p><p role="status">Implementation pending</p></div></section>;
+import { useEffect, useState, type ReactNode } from 'react';
+
+type Result<T> = { data: T[] } | { failed: true } | null;
+
+type Props<T> = {
+  load: () => Promise<T[]>;
+  label: string;
+  empty: string;
+  children: (rows: T[]) => ReactNode;
+};
+
+export function CapabilityCard<T>({ load, label, empty, children }: Props<T>) {
+  const [result, setResult] = useState<Result<T>>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setResult(null);
+    load().then(data => {
+      if (active) setResult(Array.isArray(data) ? { data } : { failed: true });
+    }).catch(() => {
+      if (active) setResult({ failed: true });
+    });
+    return () => { active = false; };
+  }, [load, attempt]);
+
+  if (!result) return <div className="notice" role="status">Loading {label}…</div>;
+  if ('failed' in result) return <div className="notice" role="alert">
+    Unable to load {label}. <button className="secondary" onClick={() => setAttempt(n => n + 1)}>Try again</button>
+  </div>;
+  if (!result.data.length) return <p className="notice">{empty}</p>;
+  return <>{children(result.data)}</>;
 }

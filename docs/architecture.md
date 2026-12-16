@@ -28,22 +28,26 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 ## Implementation decisions
 
-Record your plan here before editing code.
-
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep React pages focused on rendering and user interaction. Use the shared API client in `frontend/src/api/client.ts` for all backend requests, with Vite proxying relative `/api` requests. Each data-driven page should provide an accessible loading status, a meaningful empty state, and an accessible error alert; do not expose the API port to the public browser.
+- Logic tier decision: Keep HTTP concerns in the Express routes and business rules in the TypeScript service layer. Validate request bodies and IDs before database operations, return deliberate 4xx responses for invalid or missing resources, and pass unexpected errors to the existing error middleware rather than disguising them as successful responses.
+- Data tier decision: Use Mongoose models as the source of truth for document shape and required-field validation. Keep references between users, teams, and activities explicit. Seed deterministic sample users, teams, activities, and workouts with repeatable upserts or equivalent idempotent writes so rerunning the seed does not duplicate records or erase unrelated data.
+- Activity tracking approach: Implement list and create operations in the service layer. Validate required inputs, ensure `userId` and `teamId` are well-formed IDs that refer to existing records, compute points and `occurredAt` on the server, and persist the activity with its user and team references. Invalid IDs or missing references should produce a deliberate 4xx, not a Mongoose cast-error 500.
+- Team management approach: List teams and create a team with its submitted name and mascot, and support member references when provided. Reject a missing or blank name with `400`; validate member IDs before saving and preserve the members in API responses.
+- Leaderboard approach: Aggregate activity points by team, include teams with no activity at zero points, and sort by total points descending. Return `teamName`, `totalPoints`, and sequential 1-based `rank` values using the API contract.
+- Workout suggestions approach: Find the requested user by email and use that user's goal and recent activity patterns to select relevant workouts. Return a clear reason for the first suggestion; when no user matches, return a deliberate 4xx rather than unrelated or generic suggestions.
 
 ## Test plan
 
-Record the commands you run and what each failure means.
+Baseline results before implementation: `npm test --prefix octofit-tracker/backend` reported **8 failed and 1 passed** across the data and API contract tests. The data-contract failures mean Mongoose models are missing required-field validation for user identity/goals, team name/mascot, activity fields/references, and workout fields. The API-contract failures mean activity and team creation are still unimplemented (501 instead of expected validation behavior), the leaderboard returns no calculated entries, and workout suggestions do not match the user's goal or activity pattern. The single passing backend test confirms only its covered behavior; it does not establish that the remaining contracts work.
+
+`npm test --prefix octofit-tracker/frontend` reported **15 failed**. These failures mean the current placeholder pages do not render API-backed activity/team/leaderboard/workout data or request user-specific suggestions, and do not provide the expected accessible loading states, meaningful empty states, or accessible error alerts.
+
+Keep the API contracts above as acceptance criteria. Run the focused suites below during implementation and both builds before considering the work complete. A failing data/API test points to persistence or backend contract behavior; a failing frontend test points to presentation, API integration, or user-facing state behavior. A build failure indicates a compile-time or bundling issue even if tests pass.
 
 - Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
 - API command: `npm run test:api --prefix octofit-tracker/backend`
 - Frontend command: `npm test --prefix octofit-tracker/frontend`
 - Backend build command: `npm run build --prefix octofit-tracker/backend`
 - Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+
+The test baseline was also captured with `npm test --prefix octofit-tracker/backend` and `npm test --prefix octofit-tracker/frontend`. MongoDB must be available on port `27017` for integration tests. Keep MongoDB, the Express API on port `8000`, and Vite on port `5173` private; the browser should use the shared API client and Vite's relative `/api` proxy instead of directly exposing the API.

@@ -1,4 +1,35 @@
+import { useState } from 'react';
+import { getJson } from '../api/client.js';
 import { CapabilityCard } from './CapabilityCard.js';
+import { EntryDialog, type Team } from './EntryDialog.js';
+import { Icon } from './Icon.js';
+
+async function loadTeams() {
+  return (await getJson<{ teams: Team[] }>('/api/teams')).teams;
+}
+
 export default function Teams() {
-  return <CapabilityCard title="Teams" description="Manage teams and members." />;
+  const [open, setOpen] = useState(false);
+  const [revision, setRevision] = useState(0);
+  return <>
+    <div className="page-title line">
+      <h1>Teams</h1>
+      <button className="primary" onClick={() => setOpen(true)}><Icon name="plus" />Create team</button>
+    </div>
+    <CapabilityCard key={revision} label="teams" empty="No teams yet. Create a team to get started." load={loadTeams}>
+      {teams => <div className="grid-cards">
+        {teams.map(team => <article key={team._id} className="panel roster">
+          <div className="badge-mark">{team.name.slice(0, 2).toUpperCase()}</div>
+          <h2>{team.name}</h2>
+          {team.mascot && <p>Mascot · {team.mascot}</p>}
+          <div className="line">
+            <strong>{team.members.length} {team.members.length === 1 ? 'member' : 'members'}</strong>
+            <span>{team.roster?.map(member => member.name).join(', ')}</span>
+          </div>
+        </article>)}
+      </div>}
+    </CapabilityCard>
+    {open && <EntryDialog kind="team" onClose={() => setOpen(false)}
+      onSaved={() => { setOpen(false); setRevision(n => n + 1); }} />}
+  </>;
 }

@@ -1,8 +1,21 @@
-// Relative /api paths go through the Vite dev proxy, so port 8000 never needs to be public.
+// Relative /api paths go through Vite so the API can remain private in Codespaces.
 export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
 export async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(`${apiBaseUrl}${path}`);
   if (!response.ok) throw new Error(`Request failed with ${response.status}`);
   return response.json() as Promise<T>;
+}
+
+export async function postJson(path: string, body: unknown) {
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15000),
+  }).catch(() => {
+    throw new Error('Unable to confirm the save. Check the list before trying again.');
+  });
+  if (!response.ok) {
+    const details = response.status < 500 ? await response.json().catch(() => null) : null;
+    throw new Error(details?.error || 'Unable to save. Please try again.');
+  }
 }
