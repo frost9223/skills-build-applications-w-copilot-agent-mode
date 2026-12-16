@@ -3,7 +3,7 @@
 const source = 'https://raw.githubusercontent.com/frost9223/skills-build-applications-w-copilot-agent-mode/refs/heads/octofit-live/index.html';
 const marker = /<meta name="octofit-revision" content="([a-f0-9]{40})">/;
 
-export function createSite(snapshot, get = fetch) {
+export function createSite(snapshot, get = (url, options) => fetch(url, options)) {
   const backup = marker.exec(snapshot)?.[1];
   if (!backup) throw new Error('The bundled release needs a revision');
   return {
@@ -16,11 +16,14 @@ export function createSite(snapshot, get = fetch) {
       let content = snapshot;
       let revision = backup;
       let servedFrom = 'snapshot';
+      let releaseStatus = 'pending';
       try {
         const response = await get(source, {
-          redirect: 'error',
-          signal: AbortSignal.timeout(4500),
+          redirect: 'manual',
+          headers: { 'User-Agent': 'OctoFit-Tracker', Accept: 'text/plain' },
+          signal: AbortSignal.timeout?.(4500),
         });
+        releaseStatus = String(response.status);
         if (response.ok && Number(response.headers.get('content-length')) <= 1_000_000) {
           const html = await response.text();
           const sha = marker.exec(html.slice(0, 512))?.[1];
@@ -30,7 +33,9 @@ export function createSite(snapshot, get = fetch) {
             servedFrom = 'github';
           }
         }
-      } catch {
+      } catch (error) {
+        releaseStatus = String(error?.name || 'unavailable').replace(/[^A-Za-z]/g, '');
+        console.warn('Release fetch failed', error.name, error.message);
         // A timeout or network failure serves the bundled, known-good copy.
       }
       return new Response(request.method === 'HEAD' ? null : content, {
@@ -41,6 +46,7 @@ export function createSite(snapshot, get = fetch) {
           'Referrer-Policy': 'no-referrer',
           'X-Octofit-Revision': revision,
           'X-Octofit-Source': servedFrom,
+          'X-Octofit-Upstream': releaseStatus,
           'Content-Security-Policy': "connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'",
         },
       });
