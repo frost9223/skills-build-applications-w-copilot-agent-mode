@@ -35,17 +35,21 @@ export function createSite(snapshot, get = (url, options) => fetch(url, options)
         }
       } catch (error) {
         releaseStatus = String(error?.name || 'unavailable').replace(/[^A-Za-z]/g, '');
-        console.warn('Release fetch failed', error.name, error.message);
+        console.warn('Release fetch failed', releaseStatus);
         // A timeout or network failure serves the bundled, known-good copy.
       }
+      // Intermediaries can append HTML. Report the digest of the actual origin document.
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content));
+      const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
       return new Response(request.method === 'HEAD' ? null : content, {
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
           'X-Content-Type-Options': 'nosniff',
-          'Cache-Control': 'no-store',
+          'Cache-Control': 'no-store, no-transform',
           'Referrer-Policy': 'no-referrer',
           'X-Octofit-Revision': revision,
           'X-Octofit-Source': servedFrom,
+          'X-Octofit-Sha256': sha256,
           'X-Octofit-Upstream': releaseStatus,
           'Content-Security-Policy': "connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'",
         },

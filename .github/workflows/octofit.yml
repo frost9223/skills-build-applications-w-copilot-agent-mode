@@ -32,6 +32,20 @@ jobs:
             'https://octofit-frost9223.alex-frost-2247.chatgpt.site/' -o live.html
           grep -i '^x-octofit-' response.txt || true
           sha256sum branch.html live.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          expected, received = [Path(name).read_bytes() for name in ['branch.html', 'live.html']]
+          if expected != received:
+              print('Response sizes:', len(expected), len(received))
+              for tag in (b'script', b'style'):
+                  pattern = b'<' + tag + b'[^>]*>(.*?)</' + tag + b'>'
+                  original = re.findall(pattern, expected, re.S)
+                  actual = re.findall(pattern, received, re.S)
+                  print(tag, 'counts:', len(original), len(actual), 'originals intact:', all(s in actual for s in original))
+              start = next((i for i, pair in enumerate(zip(expected, received)) if pair[0]!=pair[1]), min(len(expected), len(received)))
+              print('First difference at byte', start, 'before', expected[start:start+10])
+          PY
           cmp -s branch.html live.html
 
   audit:

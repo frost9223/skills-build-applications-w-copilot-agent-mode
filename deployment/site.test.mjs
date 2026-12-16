@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSite } from './site.mjs';
@@ -15,6 +16,7 @@ test('the host reads only the published app and keeps request details private', 
   const response = await site.fetch(new Request(url + '?name=Sample', { headers: { Cookie: 'test=1' } }));
   assert.equal(await response.text(), html('b'));
   assert.equal(response.headers.get('X-Octofit-Source'), 'github');
+  assert.equal(response.headers.get('X-Octofit-Sha256'), createHash('sha256').update(html('b')).digest('hex'));
   assert.equal(response.headers.get('X-Octofit-Revision'), 'b'.repeat(40));
   assert.equal((await site.fetch(new Request(url, { method: 'HEAD' }))).body, null);
 });
