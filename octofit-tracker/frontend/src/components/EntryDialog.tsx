@@ -10,13 +10,16 @@ export type Team = {
   roster?: { _id: string; name: string }[];
 };
 
+export type ActivityPreset = { userId: string; teamId: string; minutes: number };
+
 type Props = {
   kind: 'activity' | 'team';
+  preset?: ActivityPreset;
   onClose: () => void;
   onSaved: () => void;
 };
 
-export function EntryDialog({ kind, onClose, onSaved }: Props) {
+export function EntryDialog({ kind, preset, onClose, onSaved }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [teams, setTeams] = useState<Team[]>();
   const [rosterFailed, setRosterFailed] = useState(false);
@@ -75,7 +78,9 @@ export function EntryDialog({ kind, onClose, onSaved }: Props) {
       <fieldset className="fields" disabled={saving}>
         {activity ? <>
           <label>Athlete and team
-            <select name="athlete" className="form-select" required>
+            {/* Apply the default when the roster options arrive, then let the user change it. */}
+            <select name="athlete" className="form-select" required key={teams ? 'ready' : 'loading'}
+              defaultValue={preset && preset.userId + '/' + preset.teamId}>
               {teams?.flatMap(t => t.roster?.map(m => <option key={t._id + m._id} value={m._id + '/' + t._id}>
                 {m.name} · {t.name}
               </option>) ?? [])}
@@ -87,7 +92,7 @@ export function EntryDialog({ kind, onClose, onSaved }: Props) {
               {['Run', 'Cycle', 'Walk', 'Swim', 'Strength', 'Yoga', 'Hike'].map(t => <option key={t} value={t.toLowerCase()}>{t}</option>)}
             </select>
           </label>
-          <label>Minutes<input className="form-control" name="minutes" type="number" inputMode="numeric" min="1" required /></label>
+          <label>Minutes<input className="form-control" name="minutes" type="number" inputMode="numeric" min="1" required defaultValue={preset?.minutes} /></label>
           <small>Each active minute earns one point for your team.</small>
         </> : <>
           <label>Team name<input className="form-control" name="name" required /></label>

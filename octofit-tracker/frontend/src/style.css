@@ -67,6 +67,58 @@ nav .active::after { content: ""; position: absolute; inset: auto 0 -1px; height
 .notice { padding: 48px 20px; text-align: center; }
 .notice button { margin-left: 10px; }
 .summary + .panel { margin-top: 26px; }
+.comeback {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(175px, 22%) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 26px;
+  border-radius: 19px;
+  margin: 22px 0;
+  border: 1px solid #f0dfb7;
+  background: #fffaec;
+  overflow-wrap: anywhere;
+}
+.comeback .medal {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #824209;
+  background: #ffe69b;
+}
+.comeback .medal svg { width: 52%; height: 52%; }
+.challenge-copy p { color: #51594d; margin-top: 4px; font-size: .94rem; }
+.comeback .primary { text-decoration: none; background: var(--ink); }
+.comeback .primary:hover { background: var(--green); }
+.challenge-score { font-size: .88rem; font-variant-numeric: tabular-nums; }
+.challenge-score .line { flex-wrap: wrap; row-gap: 2px; }
+.challenge-score progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 9px;
+  border: none;
+  border-radius: 8px;
+  margin-top: 6px;
+  background: #f3e7c6;
+  overflow: hidden;
+}
+.challenge-score progress::-webkit-progress-bar { background: inherit; }
+.challenge-score progress::-webkit-progress-value { background: #d67b21; border-radius: inherit; }
+.challenge-score progress::-moz-progress-bar { background: #d67b21; border-radius: inherit; }
+@media (max-width: 840px) {
+  .comeback { grid-template-columns: auto minmax(0, 1fr) auto; padding: 18px; gap: 14px; }
+  .challenge-score { grid-column: 2; grid-row: 2; }
+  .comeback .primary { grid-column: 3; grid-row: 1 / 3; }
+}
+@media (max-width: 580px) {
+  .comeback { grid-template-columns: auto minmax(0, 1fr); padding: 16px; margin: 18px 0; gap: 12px; }
+  .comeback .medal { width: 42px; }
+  .challenge-copy p { font-size: .88rem; }
+  .challenge-score, .comeback .primary { grid-column: 1 / -1; grid-row: auto; }
+}
 .log-head { padding: 21px 28px; }
 .controls { display: flex; gap: 10px; }
 .picker { position: relative; display: inline-flex; align-items: center; }

@@ -53,8 +53,37 @@ try {
     await expectTotal(page, initial + 17);
     await page.getByRole('button', { name: 'Reset demo' }).click();
     await expectTotal(page, initial);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    const challenge = page.getByRole('region', { name: 'Robocats comeback' });
+    const noOverflow = async () => assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true, 'Page overflows the phone viewport',
+    );
+    for (const [amount, nextHeading] of [[5, 'Scores tied'], [1, 'Challenge complete']]) {
+      await challenge.getByRole('button', { name: amount === 5 ? 'Log 5 minutes' : 'Log 1 minute' }).click();
+      await dialog.getByRole('option', { name: 'Hubot · Robocats' }).waitFor({ state: 'attached' });
+      assert.equal(await dialog.getByLabel('Athlete and team').inputValue(), 'hubot/robocats');
+      assert.equal(await dialog.getByLabel('Minutes').inputValue(), String(amount));
+      await noOverflow();
+      await dialog.getByRole('button', { name: 'Log activity' }).click();
+      await challenge.getByRole('heading', { name: nextHeading }).waitFor();
+      await noOverflow();
+    }
+    await expectTotal(page, initial + 6);
+    await expectTotal(otherTab, initial);
+    await challenge.getByRole('link', { name: 'View leaderboard' }).click();
+    const first = page.getByRole('listitem').first();
+    await first.getByText('Robocats', { exact: true }).waitFor();
+    await first.getByText('61 pts', { exact: true }).waitFor();
+    await noOverflow();
+    await page.getByRole('button', { name: 'Reset demo' }).click();
+    await first.getByText('Octocats', { exact: true }).waitFor();
+    await page.getByRole('link', { name: 'Activities' }).click();
+    await challenge.getByRole('button', { name: 'Log 5 minutes' }).waitFor();
+    await expectTotal(page, initial);
     assert.deepEqual(problems, []);
-    console.log('Demo passed: seeded activities, logging, tab isolation, reset and local requests only.');
+    console.log('Demo passed: isolated tabs, mobile comeback, 61–60 lead, reset and local requests only.');
   } finally {
     await browser.close();
   }

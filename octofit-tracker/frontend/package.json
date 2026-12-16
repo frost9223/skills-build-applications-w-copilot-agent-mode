@@ -3,7 +3,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
-    "build:demo": "tsc --noEmit && vite build --mode demo --base ./ --outDir dist-demo",
+    "build:demo": "tsc --noEmit && node scripts/build-demo.mjs",
     "test:demo": "node scripts/check-demo.mjs",
     "test": "vitest run"
   },
@@ -12,8 +12,8 @@
     "bootstrap": "^5.3.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-router-dom": "^7.1.1",
-    "vite": "^8.3.4"
+    "react-router-dom": "^7.18.8",
+    "vite": "^8.3.8"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",
@@ -24,6 +24,7 @@
     "jsdom": "^25.0.1",
     "playwright-core": "1.66.0",
     "typescript": "^5.7.3",
+    "vite-plugin-singlefile": "2.3.4",
     "vitest": "^5.0.4"
   }
 }

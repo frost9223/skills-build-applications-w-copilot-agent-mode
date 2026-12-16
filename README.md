@@ -6,7 +6,9 @@
 
 Log workouts, compare teams and get activity suggestions. The full application uses React, Express and MongoDB. The public demo uses a fresh sample league in each tab. Refresh or select **Reset demo** to start over.
 
-**Try a comeback.** Open **Log activity**, choose Hubot on the Robocats, enter **6** minutes and save. On **Leaderboard**, the Robocats should move from 55 to 61 points and take the lead by one.
+**Play the Robocats comeback.** On **Activities**, tap **Log 5 minutes** and confirm with **Log activity**. The teams tie at 60. Tap **Log 1 minute**, save again and select **View leaderboard** to see the Robocats win 61–60.
+
+[Practice with Copilot](.github/prompts/octofit-check.prompt.md) or [follow the security checks and automatic deployment](docs/delivery.md). Only a successful push to `main` can trigger publication through the workflow.
 
 ---
 

@@ -2,11 +2,12 @@
 
 [Open OctoFit CI](https://github.com/frost9223/skills-build-applications-w-copilot-agent-mode/actions/workflows/octofit.yml) and choose a completed run. The commit at the top identifies the code that was checked.
 
-1. Open **Tests and builds (Node 22)** or **Tests and builds (Node 24)**. Each job installs the locked packages, runs the backend and frontend tests, checks TypeScript and builds the regular app. Backend tests use disposable MongoDB instances.
-2. Open **Verify and package sample site**. It waits for both jobs to succeed. Chrome adds 17 minutes, checks a second tab, resets the demo and reports unexpected API or external requests.
-3. Return to the run summary. Under **Artifacts**, the `octofit-demo-` file ends in the tested revision. GitHub keeps this ZIP for 14 days. A pull request run can use a temporary merge revision, so choose a successful **push** to `main` for releases.
+1. **Audit dependency lockfiles** checks both npm lockfiles, including development tools. **CodeQL for JavaScript and TypeScript** scans the source. High and critical advisories or security findings stop packaging. See [the security threshold](../.github/scripts/check-security.mjs) for the CodeQL cutoff of 7.0.
+2. **Tests and builds** runs independently on Node 22 and 24. Each job installs locked packages, runs the backend, React and hosting tests, checks TypeScript and builds the regular app. The backend uses disposable MongoDB instances.
+3. **Verify and package sample site** waits for the scans and tests to pass. Chrome checks tab isolation, adds an activity, resets the league and plays the guided comeback at a phone-sized viewport. External requests and API calls fail this check. GitHub keeps the verified HTML artifact for 14 days.
+4. **Publish the verified sample app** runs only on a push to `main` in the original repository. It checks the artifact digest, verifies the revision and confirms the public response matches the exact tested file.
 
-The [workflow](../.github/workflows/octofit.yml) runs on pull requests into `main`, pushes to `main` and **Run workflow**. A failed job shows its first failing step in red. Fix the underlying error on a branch and push again to rerun the pull request checks.
+The [workflow](../.github/workflows/octofit.yml) also checks pull requests into `main`, manual **Run workflow** requests and a Monday schedule at 09:17 UTC. These runs skip publication. If a step fails, inspect its first error, fix it on a branch and push again. A skipped publish job is expected on a pull request.
 
 ## Read a real failure
 
@@ -25,6 +26,9 @@ Use Node 24 at the repository root. The first backend test run may download Mong
 ```sh
 npm ci --prefix octofit-tracker/backend
 npm ci --prefix octofit-tracker/frontend
+npm audit --prefix octofit-tracker/backend --audit-level=high --include=dev
+npm audit --prefix octofit-tracker/frontend --audit-level=high --include=dev
+node --test deployment/site.test.mjs
 npm test --prefix octofit-tracker/backend
 npm test --prefix octofit-tracker/frontend
 npm run build --prefix octofit-tracker/backend
@@ -33,8 +37,12 @@ npm run build:demo --prefix octofit-tracker/frontend
 npm run test:demo --prefix octofit-tracker/frontend
 ```
 
-## Publish a verified demo
+## How a release reaches visitors
 
-Publication is a separate step. Actions has read-only repository permissions and needs no hosting credentials. Download the successful build artifact, verify its SHA-256 against GitHub's artifact digest and extract it to an empty directory. Publish those files as the static site root on HTTPS through Sites. Check that `index.html` is directly at the root and that **Reset demo** restores 115 active minutes.
+The privileged job downloads the checked artifact without checking out application code or installing packages. Its short-lived repository token can write contents. It checks that the candidate still matches the tip of `main`, then publishes one self-contained HTML document to [octofit-live](https://github.com/frost9223/skills-build-applications-w-copilot-agent-mode/tree/octofit-live) with a normal fast-forward push. Treat that branch as release output. Anyone able to write it can change the live app.
 
-Only the demo build uses in-memory sample data. The ordinary frontend build expects an Express API. Keep the API, database and environment files private. To roll back, republish the last verified demo version.
+The [Sites worker](../deployment/site.mjs) fetches this one fixed public document. It never forwards visitor headers, query parameters, or edits to GitHub. It serves a bundled, tested snapshot if the upstream request fails or the document is incomplete. GitHub's CDN may serve an older revision for several minutes. The response headers `X-Octofit-Source` and `X-Octofit-Revision` identify the source and build. The automated check compares the body byte for byte and fails after the retry window if they differ.
+
+**Rollback.** Revert the offending change in a pull request, merge after checks pass and confirm the new run reached the public verification step. For an outage of the hosting layer itself, restore a previous Sites version. The host and its bundled fallback are maintained separately from app releases. Changes to `deployment/site.mjs` require updating the Sites worker.
+
+The sample league is held in page memory. **Reset demo** or a refresh restores 115 active minutes. Keep the Express API, MongoDB and environment files private. The regular frontend build still expects the API.
