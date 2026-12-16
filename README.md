@@ -1,3 +1,15 @@
+# OctoFit Tracker
+
+[![OctoFit CI](https://github.com/frost9223/skills-build-applications-w-copilot-agent-mode/actions/workflows/octofit.yml/badge.svg?branch=main)](https://github.com/frost9223/skills-build-applications-w-copilot-agent-mode/actions/workflows/octofit.yml)
+
+**[Try the live demo](https://octofit-frost9223.alex-frost-2247.chatgpt.site)** · [Follow a build](docs/delivery.md) · [Explore the architecture](docs/architecture.md)
+
+Log workouts, compare teams and get activity suggestions. The full application uses React, Express and MongoDB. The public demo uses a fresh sample league in each tab. Refresh or select **Reset demo** to start over.
+
+**Try a comeback.** Open **Log activity**, choose Hubot on the Robocats, enter **6** minutes and save. On **Leaderboard**, the Robocats should move from 55 to 61 points and take the lead by one.
+
+---
+
 <div align="center">
 
 # 🎉 Congratulations frost9223! 🎉

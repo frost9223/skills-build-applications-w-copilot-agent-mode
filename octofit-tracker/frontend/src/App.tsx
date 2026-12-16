@@ -18,7 +18,7 @@ export default function App() {
     <header className="masthead">
       <div className="wrap">
         <Link className="brand" to="/activities" aria-label="OctoFit home">
-          <img src="/octofit.svg" width="41" height="41" alt="" /> OctoFit
+          <img src={import.meta.env.BASE_URL + 'octofit.svg'} width="41" height="41" alt="" /> OctoFit
         </Link>
         <nav aria-label="OctoFit sections">
           {sections.map(([path, label, icon]) => (
@@ -27,6 +27,12 @@ export default function App() {
         </nav>
       </div>
     </header>
+    {import.meta.env.MODE === 'demo' && <aside className="sample-banner" aria-label="Demo mode">
+      <div className="wrap line">
+        <p><strong>Sample data</strong> · Edits stay in this tab.</p>
+        <button type="button" onClick={() => window.location.reload()}>Reset demo</button>
+      </div>
+    </aside>}
     <main className="wrap">
       <Routes>
         {sections.map(([path, , , Section]) => <Route key={path} path={'/' + path} element={<Section />} />)}

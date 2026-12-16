@@ -3,7 +3,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --no-file-parallelism",
     "test:data": "vitest run tests/data.contract.test.ts",
     "test:api": "vitest run tests/api.contract.test.ts",
     "seed": "tsx src/scripts/seed.ts"
