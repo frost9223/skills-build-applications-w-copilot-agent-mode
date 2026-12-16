@@ -8,6 +8,12 @@
 
 The [workflow](../.github/workflows/octofit.yml) runs on pull requests into `main`, pushes to `main` and **Run workflow**. A failed job shows its first failing step in red. Fix the underlying error on a branch and push again to rerun the pull request checks.
 
+## Read a real failure
+
+In [this Node 22 run](https://github.com/frost9223/skills-build-applications-w-copilot-agent-mode/actions/runs/49926192090/job/153877545940), search for `UnableToUnlockLockfileError`. Two test files tried to prepare the same MongoDB binary. The first error explains why the database never started. The later `stop` error came from cleanup.
+
+The backend test command now runs one file at a time so only one process prepares the binary. Each file still gets an isolated database, both Node jobs can run concurrently, and a failure in either job skips packaging.
+
 ## Try a test with Copilot
 
 In VS Code or Codespaces, open Copilot Chat and type `/octofit-check`. If it is unavailable, paste the [prompt](../.github/prompts/octofit-check.prompt.md) into Chat. Predict the outcome before reading the proposed test. Then try the same two entries in the [sample league](https://octofit-frost9223.alex-frost-2247.chatgpt.site) and check the leaderboard after each one.
