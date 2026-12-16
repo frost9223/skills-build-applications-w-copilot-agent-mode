@@ -59,6 +59,8 @@ describe('OctoFit API regressions', () => {
     const invalid = [
       ['array payload', [input]],
       ['blank type', { ...input, type: '  ' }],
+      ['user ID must be a string', { ...input, userId: [input.userId] }],
+      ['team ID must be a string', { ...input, teamId: { id: input.teamId } }],
       ['spoofed references', { user: input.userId, team: input.teamId, type, minutes }],
       ...[0, -5, 1.5, '17', Number.MAX_SAFE_INTEGER + 1].map(minutes => [
         `invalid duration ${JSON.stringify(minutes)}`,
@@ -71,6 +73,19 @@ describe('OctoFit API regressions', () => {
       expect(response.status, `${label}: ${response.text}`).toBe(400);
     }
     expect(await Activity.countDocuments()).toBe(0);
+  });
+
+  it('requires plain member IDs and deduplicates the same ID in mixed case', async () => {
+    const { input, user } = await activityFixture();
+    const info = { name: 'Pace setters', mascot: 'Panda' };
+    const invalid = await api.post('/api/teams').send({ ...info, members: [{ id: input.userId }] });
+    expect(invalid.status).toBe(400);
+    expect(await Team.countDocuments({ name: info.name })).toBe(0);
+    const result = await api.post('/api/teams').send({
+      ...info, members: [input.userId, input.userId.toUpperCase()],
+    });
+    expect(result.status, result.text).toBe(201);
+    expect((await Team.findOne({ name: info.name }).lean().orFail()).members).toEqual([user._id]);
   });
 
   it('ranks a team with no logged activity at zero points', async () => {

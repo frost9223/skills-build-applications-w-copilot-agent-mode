@@ -1,4 +1,4 @@
-import { isObjectIdOrHexString } from 'mongoose';
+import { isObjectIdOrHexString, Types } from 'mongoose';
 import { Activity, Team, User, Workout } from '../models/index.js';
 
 function fail(status: number, message: string): never {
@@ -42,10 +42,16 @@ export async function createActivity(input: unknown) {
     fail(400, 'Minutes must be a positive whole number.');
   }
 
-  const [user, team] = await Promise.all([User.exists({ _id: userId }), Team.exists({ _id: teamId })]);
+  // Construct typed keys before looking up references. Never use raw request fields as filters.
+  const athleteId = new Types.ObjectId(userId);
+  const groupId = new Types.ObjectId(teamId);
+  const [user, team] = await Promise.all([
+    User.findById(athleteId).select('_id').lean(),
+    Team.findById(groupId).select('_id').lean(),
+  ]);
   if (!user || !team) fail(404, 'User or team not found.');
   return Activity.create({
-    user: userId, team: teamId, type: activityType, minutes, points: minutes, occurredAt: new Date(),
+    user: user._id, team: team._id, type: activityType, minutes, points: minutes, occurredAt: new Date(),
   });
 }
 
@@ -68,7 +74,7 @@ export async function createTeam(input: unknown) {
     fail(400, 'Members must be a list of user IDs.');
   }
 
-  const ids = [...new Set(members.map(id => id.toLowerCase()))];
+  const ids = [...new Set(members.map(id => id.toLowerCase()))].map(id => new Types.ObjectId(id));
   if (ids.length && await User.countDocuments({ _id: { $in: ids } }) !== ids.length) {
     fail(404, 'One or more team members were not found.');
   }
@@ -96,7 +102,8 @@ function focusFor(activityType?: string) {
 }
 
 export async function suggestWorkouts(userEmail: string) {
-  const user = await User.findOne({ email: userEmail.trim() }).lean();
+  const email = requiredText(userEmail, 'user email');
+  const user = await User.findOne({ email: { $eq: email } }).lean();
   if (!user) fail(404, 'No athlete found for this email.');
 
   const recent = await Activity.find({ user: user._id }).sort({ occurredAt: -1, _id: -1 })

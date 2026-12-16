@@ -23,7 +23,9 @@ for (const file of files) {
       const id = result.ruleId ?? result.rule?.id;
       const score = rules.get(id);
       if (score >= 7) {
-        console.error('Release blocked by', id, 'with security severity', score);
+        const location = result.locations?.[0]?.physicalLocation;
+        console.error('Release blocked by', id, 'with security severity', score,
+          'in', location?.artifactLocation?.uri, 'at line', location?.region?.startLine);
         blocked++;
       }
     }
