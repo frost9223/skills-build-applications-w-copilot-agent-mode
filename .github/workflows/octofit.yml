@@ -82,6 +82,8 @@ jobs:
         run: npm test --prefix octofit-tracker/backend
       - name: Run React tests
         run: npm test --prefix octofit-tracker/frontend
+      - name: Verify host fallback and request isolation
+        run: node --test deployment/site.test.mjs
       - name: Check TypeScript and build the frontend
         run: |
           npm run build --prefix octofit-tracker/backend
@@ -123,7 +125,7 @@ jobs:
     needs: demo
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'frost9223/skills-build-applications-w-copilot-agent-mode'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
     environment:
@@ -162,3 +164,18 @@ jobs:
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           git push origin HEAD:refs/heads/octofit-live
           test "$(git ls-remote origin refs/heads/octofit-live | cut -f1)" = "$(git rev-parse HEAD)"
+      - name: Verify the public page matches the tested artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Allow the GitHub CDN to expire the previous branch response.
+          for attempt in {1..30}; do
+            if curl --fail --silent --show-error --compressed --max-time 6 \
+              'https://octofit-frost9223.alex-frost-2247.chatgpt.site/' --output live.html && cmp -s verified/index.html live.html; then
+              echo "Verified the live sample for $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 12
+          done
+          echo "::error::The public demo did not serve the tested file in time"
+          exit 1
