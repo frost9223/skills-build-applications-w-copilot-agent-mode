@@ -207,3 +207,11 @@ dialog small { color: var(--muted); }
   .controls svg:first-child { display: none; }
   .controls select { padding-left: 8px; }
 }
+
+.sample-banner { background: #e5f6ee; color: #155343; font-size: .9rem; }
+.sample-banner button { flex-shrink: 0; min-height: 44px; color: inherit; font-weight: 650; background: none; border: 0; padding: 0 4px; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 440px) {
+  .sample-banner { font-size: .875rem; }
+  .sample-banner .line { gap: 6px; }
+  .sample-banner p { padding: 7px 0; }
+}

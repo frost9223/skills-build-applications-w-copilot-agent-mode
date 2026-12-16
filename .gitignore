@@ -37,3 +37,4 @@ __pycache__/
 
 # Vite build output
 dist/
+dist-demo/

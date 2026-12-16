@@ -2,12 +2,20 @@
 export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
 export async function getJson<T>(path: string): Promise<T> {
+  if (import.meta.env.MODE === 'demo') {
+    const { demo } = await import('./demo.js');
+    return demo.get(path) as T;
+  }
   const response = await fetch(`${apiBaseUrl}${path}`);
   if (!response.ok) throw new Error(`Request failed with ${response.status}`);
   return response.json() as Promise<T>;
 }
 
 export async function postJson(path: string, body: unknown) {
+  if (import.meta.env.MODE === 'demo') {
+    const { demo } = await import('./demo.js');
+    return demo.post(path, body);
+  }
   const response = await fetch(`${apiBaseUrl}${path}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     signal: AbortSignal.timeout(15000),
