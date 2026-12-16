@@ -17,6 +17,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  live:
+    name: Check the current public release
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Compare the public demo and the published branch
+        run: |
+          curl --fail --silent --show-error --compressed --max-time 15 \
+            'https://raw.githubusercontent.com/frost9223/skills-build-applications-w-copilot-agent-mode/refs/heads/octofit-live/index.html' -o branch.html
+          curl --fail --silent --show-error --compressed --max-time 15 --dump-header response.txt \
+            --write-out 'HTTP %{http_code}, %{content_type}\n' \
+            'https://octofit-frost9223.alex-frost-2247.chatgpt.site/' -o live.html
+          grep -i '^x-octofit-' response.txt || true
+          sha256sum branch.html live.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          expected, received = [Path(name).read_bytes() for name in ['branch.html', 'live.html']]
+          if expected != received:
+              print('Response sizes:', len(expected), len(received))
+              for tag in (b'script', b'style'):
+                  pattern = b'<' + tag + b'[^>]*>(.*?)</' + tag + b'>'
+                  original = re.findall(pattern, expected, re.S)
+                  actual = re.findall(pattern, received, re.S)
+                  print(tag, 'counts:', len(original), len(actual), 'originals intact:', all(s in actual for s in original))
+              start = next((i for i, pair in enumerate(zip(expected, received)) if pair[0]!=pair[1]), min(len(expected), len(received)))
+              print('First difference at byte', start, 'before', expected[start:start+10])
+          PY
+          cmp -s branch.html live.html
+
   audit:
     name: Audit dependency lockfiles
     runs-on: ubuntu-24.04
@@ -170,11 +201,13 @@ jobs:
           set -euo pipefail
           # Allow the GitHub CDN to expire the previous branch response.
           for attempt in {1..30}; do
-            if curl --fail --silent --show-error --compressed --max-time 6 \
+            if curl --fail --silent --show-error --compressed --max-time 6 --dump-header response.txt \
+              --write-out 'HTTP %{http_code}, %{content_type}\n' \
               'https://octofit-frost9223.alex-frost-2247.chatgpt.site/' --output live.html && cmp -s verified/index.html live.html; then
               echo "Verified the live sample for $GITHUB_SHA"
               exit 0
             fi
+            grep -i '^x-octofit-' response.txt || true
             sleep 12
           done
           echo "::error::The public demo did not serve the tested file in time"
