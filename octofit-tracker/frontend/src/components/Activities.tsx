@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { getJson } from '../api/client.js';
 import { CapabilityCard } from './CapabilityCard.js';
-import { EntryDialog } from './EntryDialog.js';
+import { ComebackChallenge } from './ComebackChallenge.js';
+import { EntryDialog, type ActivityPreset } from './EntryDialog.js';
 import { Icon } from './Icon.js';
 
 type Activity = {
@@ -21,7 +22,7 @@ async function loadActivities() {
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-function ActivityLog({ activities }: { activities: Activity[] }) {
+function ActivityLog({ activities, children }: { activities: Activity[]; children?: ReactNode }) {
   const [team, setTeam] = useState('');
   const [order, setOrder] = useState('newest');
   const teams = new Map(activities.filter(a => a.teamName).map(a => [a.team, a.teamName]));
@@ -44,6 +45,7 @@ function ActivityLog({ activities }: { activities: Activity[] }) {
         </div>)}
       </dl>
     </section>
+    {children}
     <section className="panel" aria-labelledby="log-title">
       <div className="log-head line">
         <h2 id="log-title">Activity log</h2>
@@ -83,17 +85,23 @@ function ActivityLog({ activities }: { activities: Activity[] }) {
 }
 
 export default function Activities() {
-  const [open, setOpen] = useState(false);
-  const [revision, setRevision] = useState(0);
+  const [entry, setEntry] = useState<'blank' | ActivityPreset | null>(null);
+  const [log, setLog] = useState({ revision: 0, focusChallenge: false });
   return <>
     <div className="page-title line">
       <h1>Activities</h1>
-      <button className="primary" onClick={() => setOpen(true)}><Icon name="plus" />Log activity</button>
+      <button className="primary" onClick={() => setEntry('blank')}><Icon name="plus" />Log activity</button>
     </div>
-    <CapabilityCard key={revision} load={loadActivities} label="activities" empty="No activities yet. Log your first session to start earning points.">
-      {rows => <ActivityLog activities={rows} />}
+    <CapabilityCard key={log.revision} load={loadActivities} label="activities" empty="No activities yet. Log your first session to start earning points.">
+      {rows => <ActivityLog activities={rows}>
+        {import.meta.env.MODE === 'demo' &&
+          <ComebackChallenge activities={rows} onLog={setEntry} focus={log.focusChallenge} />}
+      </ActivityLog>}
     </CapabilityCard>
-    {open && <EntryDialog kind="activity" onClose={() => setOpen(false)}
-      onSaved={() => { setOpen(false); setRevision(n => n + 1); }} />}
+    {entry && <EntryDialog kind="activity" preset={entry === 'blank' ? undefined : entry}
+      onClose={() => setEntry(null)} onSaved={() => {
+        setEntry(null);
+        setLog({ revision: log.revision + 1, focusChallenge: entry !== 'blank' });
+      }} />}
   </>;
 }
