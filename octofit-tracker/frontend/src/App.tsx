@@ -1,3 +1,4 @@
+import logo from './octofit.svg?inline';
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import Activities from './components/Activities.js';
 import Teams from './components/Teams.js';
@@ -18,7 +19,7 @@ export default function App() {
     <header className="masthead">
       <div className="wrap">
         <Link className="brand" to="/activities" aria-label="OctoFit home">
-          <img src={import.meta.env.BASE_URL + 'octofit.svg'} width="41" height="41" alt="" /> OctoFit
+          <img src={logo} width="41" height="41" alt="" /> OctoFit
         </Link>
         <nav aria-label="OctoFit sections">
           {sections.map(([path, label, icon]) => (
