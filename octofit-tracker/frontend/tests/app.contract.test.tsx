@@ -52,7 +52,7 @@ describe('OctoFit presentation contract', () => {
 
   it('requests workout suggestions for a specific user', async () => {
     renderRoute('/workouts');
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/api\/workouts\/suggestions\/mona(%40|@)example\.com$/)));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/api\/workouts\/suggestions\/mona(%40|@)example\.com$/), expect.objectContaining({ signal: expect.anything() })));
   });
 
   for (const capability of capabilities) {
