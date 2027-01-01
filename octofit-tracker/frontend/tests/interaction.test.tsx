@@ -101,3 +101,92 @@ it('turns a stalled standings request into a retryable error instead of loading 
     deadline.mockRestore();
   }
 });
+
+it.each([
+  { path: '/activities', kind: 'Log activity', uncertainStatus: null },
+  { path: '/teams', kind: 'Create team', uncertainStatus: 503 },
+])('refreshes a $path list after an unconfirmed save instead of inviting a duplicate', async ({ path, kind, uncertainStatus }) => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  const teams = [{ _id: 'a', name: 'Octocats', members: ['mona'], roster: [{ _id: 'mona', name: 'Mona' }] }];
+  const activities = [{ _id: '1', team: 'a', teamName: 'Octocats', type: 'run', minutes: 15, points: 15 }];
+  let posts = 0;
+  let refreshFailed = false;
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, options?: RequestInit) => {
+    if (options?.method === 'POST') {
+      posts++;
+      if (path === '/activities') {
+        activities.unshift({ _id: '2', team: 'a', teamName: 'Octocats', type: 'walk', minutes: 17, points: 17 });
+      } else {
+        teams.push({ _id: 'b', name: 'Skippers', members: [], roster: [] });
+      }
+      if (uncertainStatus) return new Response(null, { status: uncertainStatus });
+      throw new TypeError('Response lost after the write');
+    }
+    if (posts) expect(options?.cache).toBe('no-store');
+    if (posts && !refreshFailed) {
+      refreshFailed = true;
+      return new Response(null, { status: 503 });
+    }
+    return String(input).endsWith('/api/teams')
+      ? Response.json({ teams }) : Response.json({ activities });
+  });
+  const user = visit(path);
+  await screen.findByText(path === '/activities' ? 'run' : 'Octocats', { exact: true });
+  await user.click(screen.getByRole('button', { name: kind }));
+  const dialog = within(screen.getByRole('dialog'));
+  if (path === '/activities') {
+    await dialog.findByRole('option', { name: 'Mona · Octocats' });
+    await user.selectOptions(dialog.getByLabelText('Activity'), 'Walk');
+    await user.type(dialog.getByLabelText('Minutes'), '17');
+  } else {
+    await dialog.findByLabelText('Mona');
+    await user.type(dialog.getByLabelText('Team name'), 'Skippers');
+    await user.type(dialog.getByLabelText('Mascot'), 'Skipper');
+  }
+  await user.click(dialog.getByRole('button', { name: kind }));
+  const alert = await dialog.findByRole('alert');
+  expect(alert).toHaveTextContent(/unable to confirm/i);
+  expect(dialog.getByRole('button', { name: kind })).toBeDisabled();
+  await user.click(dialog.getByRole('button', { name: kind }));
+  expect(posts).toBe(1);
+  await user.click(dialog.getByRole('button', { name: 'Close' }));
+  const loadError = await screen.findByRole('alert');
+  expect(screen.getByRole('button', { name: kind })).toBeDisabled();
+  await user.click(within(loadError).getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText(path === '/activities' ? 'walk' : 'Skippers', { exact: true })).toBeInTheDocument();
+  expect(posts).toBe(1);
+  expect(screen.getByRole('button', { name: kind })).toBeEnabled();
+});
+
+it('allows correction and an ordinary retry after a confirmed validation rejection', async () => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  const teams = [{ _id: 'a', name: 'Octocats', members: ['mona'], roster: [{ _id: 'mona', name: 'Mona' }] }];
+  let posts = 0;
+  vi.stubGlobal('fetch', async (_input: RequestInfo | URL, options?: RequestInit) => {
+    if (options?.method === 'POST') {
+      if (++posts === 1) return Response.json({ error: 'Enter a different name.' }, { status: 400 });
+      teams.push({ _id: 'b', name: 'Skippers', members: [], roster: [] });
+      return new Response(null, { status: 201 });
+    }
+    return Response.json({ teams });
+  });
+  const user = visit('/teams');
+  await screen.findByText('Octocats');
+  await user.click(screen.getByRole('button', { name: 'Create team' }));
+  const dialog = within(screen.getByRole('dialog'));
+  await dialog.findByLabelText('Mona');
+  const name = dialog.getByLabelText('Team name');
+  await user.type(name, 'Octocats');
+  await user.type(dialog.getByLabelText('Mascot'), 'Skipper');
+  const save = dialog.getByRole('button', { name: 'Create team' });
+  await user.click(save);
+  expect(await dialog.findByRole('alert')).toHaveTextContent('Enter a different name.');
+  expect(save).toBeEnabled();
+  await user.clear(name);
+  await user.type(name, 'Skippers');
+  await user.click(save);
+  expect(await screen.findByText('Skippers')).toBeInTheDocument();
+  expect(posts).toBe(2);
+});

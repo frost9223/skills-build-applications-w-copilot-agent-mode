@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { getJson } from '../api/client.js';
 import { CapabilityCard } from './CapabilityCard.js';
 import { ComebackChallenge } from './ComebackChallenge.js';
@@ -87,19 +87,27 @@ function ActivityLog({ activities, children }: { activities: Activity[]; childre
 export default function Activities() {
   const [entry, setEntry] = useState<'blank' | ActivityPreset | null>(null);
   const [log, setLog] = useState({ revision: 0, focusChallenge: false });
+  const [rechecking, setRechecking] = useState(false);
+  const onLoaded = useCallback(() => setRechecking(false), []);
   return <>
     <div className="page-title line">
       <h1>Activities</h1>
-      <button className="primary" onClick={() => setEntry('blank')}><Icon name="plus" />Log activity</button>
+      <button className="primary" disabled={rechecking} onClick={() => setEntry('blank')}><Icon name="plus" />Log activity</button>
     </div>
-    <CapabilityCard key={log.revision} load={loadActivities} label="activities" empty="No activities yet. Log your first session to start earning points.">
+    <CapabilityCard key={log.revision} load={loadActivities} onLoaded={onLoaded} label="activities" empty="No activities yet. Log your first session to start earning points.">
       {rows => <ActivityLog activities={rows}>
         {import.meta.env.MODE === 'demo' &&
           <ComebackChallenge activities={rows} onLog={setEntry} focus={log.focusChallenge} />}
       </ActivityLog>}
     </CapabilityCard>
     {entry && <EntryDialog kind="activity" preset={entry === 'blank' ? undefined : entry}
-      onClose={() => setEntry(null)} onSaved={() => {
+      onClose={refresh => {
+        setEntry(null);
+        if (refresh) {
+          setRechecking(true);
+          setLog(previous => ({ revision: previous.revision + 1, focusChallenge: false }));
+        }
+      }} onSaved={() => {
         setEntry(null);
         setLog({ revision: log.revision + 1, focusChallenge: entry !== 'blank' });
       }} />}

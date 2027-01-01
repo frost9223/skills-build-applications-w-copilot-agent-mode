@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { getJson } from '../api/client.js';
 import { CapabilityCard } from './CapabilityCard.js';
 import { EntryDialog, type Team } from './EntryDialog.js';
@@ -11,12 +11,14 @@ async function loadTeams() {
 export default function Teams() {
   const [open, setOpen] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [rechecking, setRechecking] = useState(false);
+  const onLoaded = useCallback(() => setRechecking(false), []);
   return <>
     <div className="page-title line">
       <h1>Teams</h1>
-      <button className="primary" onClick={() => setOpen(true)}><Icon name="plus" />Create team</button>
+      <button className="primary" disabled={rechecking} onClick={() => setOpen(true)}><Icon name="plus" />Create team</button>
     </div>
-    <CapabilityCard key={revision} label="teams" empty="No teams yet. Create a team to get started." load={loadTeams}>
+    <CapabilityCard key={revision} label="teams" empty="No teams yet. Create a team to get started." load={loadTeams} onLoaded={onLoaded}>
       {teams => <div className="grid-cards">
         {teams.map(team => <article key={team._id} className="panel roster">
           <div className="badge-mark">{team.name.slice(0, 2).toUpperCase()}</div>
@@ -29,7 +31,13 @@ export default function Teams() {
         </article>)}
       </div>}
     </CapabilityCard>
-    {open && <EntryDialog kind="team" onClose={() => setOpen(false)}
+    {open && <EntryDialog kind="team" onClose={refresh => {
+      setOpen(false);
+      if (refresh) {
+        setRechecking(true);
+        setRevision(n => n + 1);
+      }
+    }}
       onSaved={() => { setOpen(false); setRevision(n => n + 1); }} />}
   </>;
 }
