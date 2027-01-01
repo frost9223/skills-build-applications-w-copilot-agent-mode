@@ -28,11 +28,33 @@ afterAll(async () => {
 async function activityFixture() {
   const team = await Team.create({ name: 'Trail cats', mascot: 'Pine' });
   const user = await User.create({ name: 'Avery', email: 'avery@example.com', team: team._id, fitnessGoal: 'endurance' });
+  await Team.updateOne({ _id: team._id }, { $addToSet: { members: user._id } });
   const input = { userId: user._id.toString(), teamId: team._id.toString(), type: 'run', minutes: 17 };
   return { team, user, input };
 }
 
 describe('OctoFit API regressions', () => {
+  it('rejects activity for an existing athlete outside the selected roster without awarding points', async () => {
+    const { user, input } = await activityFixture();
+    const otherTeam = await Team.create({ name: 'Other cats', mascot: 'Oak' });
+    const wrongTeam = { ...input, teamId: otherTeam._id.toString() };
+    const before = await api.get('/api/leaderboard');
+
+    const refused = await api.post('/api/activities').send(wrongTeam);
+    expect(refused.status, refused.text).toBe(400);
+    expect(await Activity.countDocuments()).toBe(0);
+    expect((await api.get('/api/leaderboard')).body).toEqual(before.body);
+
+    // The team roster is authoritative, including a legitimate second membership.
+    await Team.updateOne({ _id: otherTeam._id }, { $addToSet: { members: user._id } });
+    const accepted = await api.post('/api/activities').send(wrongTeam);
+    expect(accepted.status, accepted.text).toBe(201);
+    expect(await Activity.countDocuments()).toBe(1);
+    expect((await api.get('/api/leaderboard')).body.leaderboard[0]).toMatchObject({
+      teamName: otherTeam.name, totalPoints: input.minutes,
+    });
+  });
+
   it('persists server-owned activity values when the payload supplies conflicting values', async () => {
     const { team, user, input } = await activityFixture();
     const started = Date.now();
