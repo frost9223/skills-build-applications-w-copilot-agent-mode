@@ -65,7 +65,7 @@ it('keeps Hubot’s suggestions when Mona’s earlier response arrives last', as
   const user = visit('/workouts');
   expect(screen.getByRole('status')).toHaveTextContent(/loading/i);
   await user.selectOptions(screen.getByRole('combobox', { name: 'Athlete' }), 'Hubot');
-  expect(request).toHaveBeenLastCalledWith(expect.stringMatching(/\/suggestions\/hubot(%40|@)example\.com$/));
+  expect(request).toHaveBeenLastCalledWith(expect.stringMatching(/\/suggestions\/hubot(%40|@)example\.com$/), expect.objectContaining({ signal: expect.anything() }));
   expect(await screen.findByText('Strength Circuit')).toBeInTheDocument();
 
   await act(async () => {
