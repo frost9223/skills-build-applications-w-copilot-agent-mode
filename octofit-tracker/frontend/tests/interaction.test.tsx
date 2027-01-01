@@ -75,3 +75,29 @@ it('keeps Hubot’s suggestions when Mona’s earlier response arrives last', as
   expect(screen.getByText('Strength Circuit')).toBeInTheDocument();
   expect(screen.queryByText('Intervals')).not.toBeInTheDocument();
 });
+
+it('turns a stalled standings request into a retryable error instead of loading forever', async () => {
+  const controller = new AbortController();
+  const deadline = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(controller.signal);
+  const request = vi.fn<typeof fetch>()
+    .mockImplementationOnce((_url, options) => new Promise<Response>((_resolve, reject) => {
+      const signal = options?.signal;
+      signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+    }))
+    .mockResolvedValueOnce(Response.json({ leaderboard: [{ teamName: 'Octocats', totalPoints: 45, rank: 1 }] }));
+  vi.stubGlobal('fetch', request);
+  try {
+    const user = visit('/leaderboard');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading rankings');
+    await act(async () => { controller.abort(); });
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Unable to load rankings');
+    expect(deadline).toHaveBeenCalledWith(15_000);
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Octocats')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(2);
+  } finally {
+    deadline.mockRestore();
+  }
+});
