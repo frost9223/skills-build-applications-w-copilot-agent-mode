@@ -47,9 +47,13 @@ export async function createActivity(input: unknown) {
   const groupId = new Types.ObjectId(teamId);
   const [user, team] = await Promise.all([
     User.findById(athleteId).select('_id').lean(),
-    Team.findById(groupId).select('_id').lean(),
+    Team.findById(groupId).select('_id members').lean(),
   ]);
   if (!user || !team) fail(404, 'User or team not found.');
+  // The activity form and offline demo only offer athlete/team roster pairs.
+  if (!team.members?.some(member => member.equals(athleteId))) {
+    fail(400, 'The chosen athlete is not a member of this team.');
+  }
   return Activity.create({
     user: user._id, team: team._id, type: activityType, minutes, points: minutes, occurredAt: new Date(),
   });
