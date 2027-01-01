@@ -41,10 +41,10 @@ try {
     const dialog=page.getByRole('dialog');
     if(path==='/activities'){
       await dialog.getByRole('option',{name:'Mona · Octocats'}).waitFor({state:'attached'});
-      await dialog.getByLabel('Activity',{exact:true}).selectOption('walk');
+      await dialog.locator('select[name="type"]').selectOption('walk');
       await dialog.getByLabel('Minutes').fill('17');
     }else{
-      await dialog.getByLabel('Mona',{exact:true}).waitFor();
+      await dialog.locator('input[name="members"][value="mona"]').waitFor();
       await dialog.getByLabel('Team name').fill('Skippers');
       await dialog.getByLabel('Mascot').fill('Skipper');
     }
