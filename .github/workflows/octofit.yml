@@ -137,10 +137,13 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: octofit-tracker/frontend/package-lock.json
-      - name: Build isolated demo
+      - name: Check unconfirmed saves and retry on the API-mode mobile build
         run: |
           npm ci
-          npm run build:demo
+          npm run build
+          node scripts/check-unconfirmed-save.mjs
+      - name: Build isolated demo
+        run: npm run build:demo
       - name: Check mobile challenge, scores, reset and tab isolation in Chrome
         run: npm run test:demo
       - name: Upload verified static files
