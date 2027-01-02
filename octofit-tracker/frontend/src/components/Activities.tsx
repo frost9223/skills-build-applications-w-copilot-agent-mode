@@ -87,7 +87,8 @@ function ActivityLog({ activities, children }: { activities: Activity[]; childre
 export default function Activities() {
   const [entry, setEntry] = useState<'blank' | ActivityPreset | null>(null);
   const [log, setLog] = useState({ revision: 0, focusChallenge: false });
-  const [rechecking, setRechecking] = useState(false);
+  // A route remount must not unlock entry before the current list is confirmed.
+  const [rechecking, setRechecking] = useState(true);
   const onLoaded = useCallback(() => setRechecking(false), []);
   return <>
     <div className="page-title line">
@@ -109,6 +110,7 @@ export default function Activities() {
         }
       }} onSaved={() => {
         setEntry(null);
+        setRechecking(true);
         setLog({ revision: log.revision + 1, focusChallenge: entry !== 'blank' });
       }} />}
   </>;

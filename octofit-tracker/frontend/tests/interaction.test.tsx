@@ -103,15 +103,17 @@ it('turns a stalled standings request into a retryable error instead of loading 
 });
 
 it.each([
-  { path: '/activities', kind: 'Log activity', uncertainStatus: null },
-  { path: '/teams', kind: 'Create team', uncertainStatus: 503 },
-])('refreshes a $path list after an unconfirmed save instead of inviting a duplicate', async ({ path, kind, uncertainStatus }) => {
+  { path: '/activities', kind: 'Log activity', uncertainStatus: null, revisit: false },
+  { path: '/teams', kind: 'Create team', uncertainStatus: 503, revisit: false },
+  { path: '/activities', kind: 'Log activity', uncertainStatus: null, revisit: true },
+  { path: '/teams', kind: 'Create team', uncertainStatus: 503, revisit: true },
+])('refreshes a $path list after an unconfirmed save (route revisit: $revisit)', async ({ path, kind, uncertainStatus, revisit }) => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
   const teams = [{ _id: 'a', name: 'Octocats', members: ['mona'], roster: [{ _id: 'mona', name: 'Mona' }] }];
   const activities = [{ _id: '1', team: 'a', teamName: 'Octocats', type: 'run', minutes: 15, points: 15 }];
   let posts = 0;
-  let refreshFailed = false;
+  let listFailures = revisit ? 2 : 1;
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, options?: RequestInit) => {
     if (options?.method === 'POST') {
       posts++;
@@ -124,8 +126,9 @@ it.each([
       throw new TypeError('Response lost after the write');
     }
     if (posts) expect(options?.cache).toBe('no-store');
-    if (posts && !refreshFailed) {
-      refreshFailed = true;
+    if (String(input).endsWith('/api/leaderboard')) return Response.json({ leaderboard: [] });
+    if (posts && listFailures > 0) {
+      listFailures--;
       return new Response(null, { status: 503 });
     }
     return String(input).endsWith('/api/teams')
@@ -151,8 +154,16 @@ it.each([
   await user.click(dialog.getByRole('button', { name: kind }));
   expect(posts).toBe(1);
   await user.click(dialog.getByRole('button', { name: 'Close' }));
-  const loadError = await screen.findByRole('alert');
+  let loadError = await screen.findByRole('alert');
   expect(screen.getByRole('button', { name: kind })).toBeDisabled();
+  if (revisit) {
+    await user.click(screen.getByRole('link', { name: 'Leaderboard' }));
+    await screen.findByRole('heading', { name: 'Leaderboard' });
+    await user.click(screen.getByRole('link', { name: path === '/activities' ? 'Activities' : 'Teams' }));
+    loadError = await screen.findByRole('alert');
+    // Navigation must not bypass the fresh-list requirement after an unknown write.
+    expect(screen.getByRole('button', { name: kind })).toBeDisabled();
+  }
   await user.click(within(loadError).getByRole('button', { name: 'Try again' }));
   expect(await screen.findByText(path === '/activities' ? 'walk' : 'Skippers', { exact: true })).toBeInTheDocument();
   expect(posts).toBe(1);
