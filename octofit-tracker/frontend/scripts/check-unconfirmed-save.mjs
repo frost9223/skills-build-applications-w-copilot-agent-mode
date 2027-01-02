@@ -31,6 +31,7 @@ try {
         teams.push({_id:'b',name:'Skippers',members:[],roster:[]});
         return route.fulfill({status:503});
       }
+      if(url.pathname==='/api/leaderboard') return route.fulfill({status:200,json:{leaderboard:[]}});
       if(posts&&refreshFails) return route.fulfill({status:503});
       return route.fulfill({status:200,json:url.pathname==='/api/teams'?{teams}:{activities}});
     });
@@ -55,6 +56,11 @@ try {
     await dialog.getByRole('button',{name:'Close'}).tap();
     await page.getByRole('alert').filter({hasText:'Unable to load'}).waitFor();
     assert.equal(await page.getByRole('button',{name}).isDisabled(),true);
+    await page.getByRole('link',{name:'Leaderboard'}).tap();
+    await page.getByRole('heading',{name:'Leaderboard'}).waitFor();
+    await page.getByRole('link',{name:path==='/activities'?'Activities':'Teams'}).tap();
+    await page.getByRole('alert').filter({hasText:'Unable to load'}).waitFor();
+    assert.equal(await page.getByRole('button',{name}).isDisabled(),true);
     refreshFails=false;
     await page.getByRole('button',{name:'Try again'}).tap();
     await page.getByText(path==='/activities'?'walk':'Skippers',{exact:true}).waitFor();
@@ -62,7 +68,7 @@ try {
     assert.equal(posts,1);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.deepEqual(problems,[]);
-    console.log(path+' touch browser: one committed save, unconfirmed response, failed refresh blocks new entry, Retry displays confirmed row/team.');
+    console.log(path+' touch browser: one committed save, unconfirmed response, failed refresh and route revisit block new entry, Retry displays confirmed row/team.');
     await context.close();
   }
 } finally {if(browser)await browser.close(); await server.close();}
