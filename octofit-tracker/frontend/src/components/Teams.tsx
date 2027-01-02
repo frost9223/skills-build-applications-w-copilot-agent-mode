@@ -11,7 +11,8 @@ async function loadTeams() {
 export default function Teams() {
   const [open, setOpen] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [rechecking, setRechecking] = useState(false);
+  // A route remount must not unlock entry before the current list is confirmed.
+  const [rechecking, setRechecking] = useState(true);
   const onLoaded = useCallback(() => setRechecking(false), []);
   return <>
     <div className="page-title line">
@@ -38,6 +39,6 @@ export default function Teams() {
         setRevision(n => n + 1);
       }
     }}
-      onSaved={() => { setOpen(false); setRevision(n => n + 1); }} />}
+      onSaved={() => { setOpen(false); setRechecking(true); setRevision(n => n + 1); }} />}
   </>;
 }
